@@ -112,6 +112,9 @@ channels:
               type: string
             X-Webhook-Signature:
               type: string
+            X-Webhook-Event-Signature:
+              type: string
+              description: Also covers X-Webhook-Event-ID. Sent on every handshake since after 1.0.0; new agents should require it.
             Sec-WebSocket-Protocol:
               const: sent.voice.v1
     messages:
