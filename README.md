@@ -4,7 +4,7 @@ The protocol an AI agent speaks to take and place phone calls through [Sent](htt
 agent holds while it is on a call, over a WebSocket at `wss://voice.sent.dm`. Any language with a WebSocket
 client can build an agent from it, with or without a Sent Voice Agents SDK.
 
-Status: **stable**, version 1.0.0. Within `sent.voice.v1` Sent only adds frames, fields and values; a change that would break an agent is a new major release and a new subprotocol.
+Status: **stable**, version 1.1.0. Within `sent.voice.v1` Sent only adds frames, fields and values; a change that would break an agent is a new major release and a new subprotocol.
 
 ## What is here
 
