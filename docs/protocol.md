@@ -1,6 +1,6 @@
 # The Sent Voice Agents protocol
 
-Status: **stable**, version 1.0.0. Within `sent.voice.v1` Sent only adds; see [Compatibility and versions](#compatibility-and-versions).
+Status: **stable**, version 1.1.0. Within `sent.voice.v1` Sent only adds; see [Compatibility and versions](#compatibility-and-versions).
 
 An agent session is one phone call while one AI agent is on it. Sent and the agent exchange frames over a
 WebSocket with the subprotocol `sent.voice.v1`: JSON text messages, one frame per message, and binary messages
@@ -54,19 +54,28 @@ code 1000 after `session.end`.
 
 Sent signs the handshake as it signs every webhook, with the agent's `signing_secret`:
 
-| Header                | Value                                                  |
-| --------------------- | ------------------------------------------------------ |
-| `X-Webhook-ID`        | The agent id, whose `signing_secret` signed it         |
-| `X-Webhook-Event-ID`  | The session id                                         |
-| `X-Webhook-Timestamp` | Unix seconds when Sent signed the handshake            |
-| `X-Webhook-Signature` | `v1,` followed by the Base64 signature described below |
+| Header                      | Value                                                  |
+| --------------------------- | ------------------------------------------------------ |
+| `X-Webhook-ID`              | The agent id, whose `signing_secret` signed it         |
+| `X-Webhook-Event-ID`        | The session id                                         |
+| `X-Webhook-Timestamp`       | Unix seconds when Sent signed the handshake            |
+| `X-Webhook-Signature`       | `v1,` followed by the Base64 signature described below |
+| `X-Webhook-Event-Signature` | The same, over a payload that names the session        |
 
 The signature is HMAC-SHA256 of `{X-Webhook-ID}.{X-Webhook-Timestamp}.` followed by an empty payload, because the
 handshake has no body. The key is the `signing_secret` with its `whsec_` prefix removed, then Base64-decoded. The
 verification snippet in Sent's webhook docs works unchanged with an empty payload.
 
-Refuse the handshake with 401 when the signature does not match, when the timestamp is more than 5 minutes from
-your clock, or when you have seen the `X-Webhook-Event-ID` before.
+`X-Webhook-Signature` does not cover the session id, so someone who captured a handshake could send it again under
+another `X-Webhook-Event-ID`. `X-Webhook-Event-Signature` closes that: it is made the same way, with
+`session:{X-Webhook-Event-ID}` as the payload in place of the empty one. Since 1.1.0
+Sent sends it on every handshake. An agent built on 1.0.0, which checks only `X-Webhook-Signature`, keeps working. One
+built on 1.1.0 or later requires both: a check that is skipped when the header is missing protects nothing, because a
+replay can leave it out.
+
+Refuse the handshake with 401 when a signature is missing or does not match, when the timestamp is more than 5
+minutes from your clock, or when you have seen the `X-Webhook-Event-ID` before. Close the connection when `session.start` carries
+a `session_id` other than the `X-Webhook-Event-ID`.
 
 ## Order of frames
 
